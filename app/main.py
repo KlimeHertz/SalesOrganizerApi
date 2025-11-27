@@ -1,0 +1,52 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from .db import create_db_and_tables
+from .api.v1 import (
+    persons,
+    servicelines,
+    accounts,
+    attachments,
+    opportunities,
+    staffings,
+    regions,
+    countries,
+    contacts,
+    events,
+)
+
+app = FastAPI(title="SalesOrganizer API", version="1.0.0")
+
+origins = ["*"]  # adjust for your frontend(s)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.on_event("startup")
+def on_startup():
+    create_db_and_tables(with_drop=False)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+# ...
+
+app.include_router(persons.router)
+app.include_router(servicelines.router)
+app.include_router(accounts.router)
+app.include_router(attachments.router)
+app.include_router(opportunities.router)
+app.include_router(staffings.router)
+app.include_router(regions.router)
+app.include_router(countries.router)
+app.include_router(contacts.router)
+app.include_router(events.router)
+
