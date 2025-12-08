@@ -25,6 +25,21 @@ def get_country(country_id: str, db: Session = Depends(get_db_session)):
         raise HTTPException(status_code=404, detail="Country not found")
     return obj
 
+@router.get("/like/", response_model=list[CountryRead])
+def countries_like_name(
+    q: str = Query(..., min_length=1),
+    db: Session = Depends(get_db_session),
+):
+    """
+    Return countries whose name LIKE q.
+    """
+    stmt = select(Country).where(Country.name.ilike(f"%{q}%"))
+    countries = db.exec(stmt).all()
+
+    if not countries:
+        return []
+
+    return countries
 
 @router.post("/", response_model=CountryRead, status_code=status.HTTP_201_CREATED)
 def create_country(payload: CountryCreate, db: Session = Depends(get_db_session)):

@@ -1,5 +1,6 @@
 from typing import List, Optional
 from sqlmodel import SQLModel
+from datetime import date, datetime
 
 
 # ---------- Person ----------
@@ -7,13 +8,17 @@ from sqlmodel import SQLModel
 class PersonBase(SQLModel):
     first_name: str
     last_name: str
-    gender: str
-    email: str
-    phone: str
+    gender: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    linkedin: Optional[str] = None
+    role: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
 
 class PersonCreate(PersonBase):
-    pass
+    country :str
 
 
 class PersonUpdate(SQLModel):
@@ -22,10 +27,28 @@ class PersonUpdate(SQLModel):
     gender: Optional[str] = None
     email: Optional[str] = None
     phone: Optional[str] = None
+    country: str = None
+    linkedin: Optional[str] = None
+    role: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
 
 class PersonRead(PersonBase):
     id: str
+    country_rel: Optional["CountryRead"] = None
+    
+class PersonAttachmentResponse(SQLModel):
+    filename: str
+    url: str
+
+class PersonFilter(SQLModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    email: Optional[str] = None
+    gender: Optional[str] = None
+    role: Optional[str] = None
+    country: Optional[str] = None
 
 
 # ---------- ServiceLine ----------
@@ -48,15 +71,21 @@ class ServiceLineUpdate(SQLModel):
 
 class ServiceLineRead(ServiceLineBase):
     id: str
-
+    person_rel: Optional[PersonRead] = None
+    
+class ServiceLineCreateResponse(ServiceLineCreate):
+    id: str
+    person_rel: Optional[PersonRead] = None
 
 # ---------- Account ----------
 
 class AccountBase(SQLModel):
     companyid: str
     name: str
-    servicelines: List[str] = []
-    tags: List[str] = []
+    contactid : Optional[str] = None
+    industry: Optional[str] = None
+    servicelines: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
 
 
 class AccountCreate(AccountBase):
@@ -66,13 +95,25 @@ class AccountCreate(AccountBase):
 class AccountUpdate(SQLModel):
     companyid: Optional[str] = None
     name: Optional[str] = None
+    contactid : Optional[str] = None
     servicelines: Optional[List[str]] = None
     tags: Optional[List[str]] = None
 
 
 class AccountRead(AccountBase):
     id: str
+    company_rel: Optional["CompanyRead"] = None
+    contact_rel: Optional["ContactRead"] = None
+    servicelines_rel: List[ServiceLineRead] = []
 
+class AccountFilter(SQLModel):
+    name: Optional[str] = None
+    industry: Optional[str] = None
+    companyid: Optional[str] = None
+    tags: Optional[List[str]] = None
+    contactid: Optional[str] = None
+    created_from: Optional[str] = None
+    created_to: Optional[str] = None
 
 # ---------- Attachment ----------
 
@@ -106,44 +147,44 @@ class AttachmentRead(SQLModel):
 
 class OpportunityBase(SQLModel):
     name: str
-    serviceline_id: str
-    accountid: str
     amount: float
     stage: str
     currency: str
     probability: float
     expectedDate: str
-    owner: str
     source: str
     nextStep: str
     lossReason: str
     notes: str
-    attachment_ids: List[str] = []
-    createdAt: str
-    updatedAt: str
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
 
 class OpportunityCreate(OpportunityBase):
-    pass
+    ownerid: Optional[str] = None
+    attachments_rel: Optional[List[str]] = None
+    accountid: Optional[str] = None
+    serviceline_rel : List[str]
 
 
 class OpportunityUpdate(SQLModel):
     name: Optional[str] = None
-    serviceline_id: Optional[str] = None
-    accountid: Optional[str] = None
     amount: Optional[float] = None
     stage: Optional[str] = None
     currency: Optional[str] = None
     probability: Optional[float] = None
     expectedDate: Optional[str] = None
-    owner: Optional[str] = None
     source: Optional[str] = None
     nextStep: Optional[str] = None
     lossReason: Optional[str] = None
     notes: Optional[str] = None
-    attachment_ids: Optional[List[str]] = None
-    createdAt: Optional[str] = None
-    updatedAt: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    
+    person_rel: Optional[str] = None
+    attachments_rel: Optional[List[str]] = None
+    account_rel: Optional[str] = None
+    serviceline_rel: Optional[List[str]] = None
 
 
 class OpportunityRead(OpportunityBase):
@@ -152,9 +193,10 @@ class OpportunityRead(OpportunityBase):
 
 # With relations (for GET with joins)
 class OpportunityReadWithRelations(OpportunityRead):
-    account: Optional[AccountRead] = None
-    serviceline: Optional[ServiceLineRead] = None
-    attachments: List[AttachmentRead] = []
+    account_rel: Optional[AccountRead] = None
+    serviceline_rel: Optional[List[ServiceLineRead]] = None
+    attachments_rel: List[AttachmentRead] = []
+    person_rel: Optional[PersonRead] = None
 
 
 # ---------- Staffing ----------
@@ -228,14 +270,12 @@ class CountryUpdate(SQLModel):
 
 class CountryRead(CountryBase):
     id: str
-
-from datetime import datetime
+    region: Optional[RegionRead] = None
 
 # ---------- Contact ----------
 
 class ContactBase(SQLModel):
     person: str
-    location: Optional[str] = None
     status: Optional[str] = None
     responded: bool = False
     response_type: List[str] = []
@@ -265,7 +305,20 @@ class ContactUpdate(SQLModel):
 
 class ContactRead(ContactBase):
     id: str
+    person_rel: Optional[PersonRead] = None
+    
+class ContactAttachmentResponse(SQLModel):
+    filename: str
+    url: str
 
+class ContactFilter(SQLModel):
+    person: Optional[str] = None
+    status: Optional[str] = None
+    responded: Optional[bool] = None
+    response_types: Optional[List[str]] = None
+    score_from: Optional[int] = None
+    score_to: Optional[int] = None
+    tags: Optional[List[str]] = None
 # ---------- Event ----------
 
 class EventBase(SQLModel):
@@ -300,3 +353,162 @@ class EventUpdate(SQLModel):
 
 class EventRead(EventBase):
     id: str
+    
+
+# ... your existing EventBase / EventCreate / EventRead ...
+
+class EventFilter(SQLModel):
+    account: Optional[str] = None
+    service_line: Optional[str] = None
+    opportunity: Optional[str] = None
+    type: Optional[str] = None
+    severity: Optional[str] = None
+    status: Optional[str] = None
+    created_from: Optional[date] = None
+    created_to: Optional[date] = None
+
+class EventBulkDeleteRequest(SQLModel):
+    ids: List[str]
+
+# ---------- BillingCard ----------
+
+class BillingCardBase(SQLModel):
+    service_line: str
+    profile_name: str
+    billing_profile: str
+    region: str
+    period: str
+    monthly_billing: float
+    daily_billing: float
+    hourly_billing: float
+    daily_billing_inf6: float
+    hourly_billing_inf6: float
+    created_at: datetime
+    updated_at: datetime
+
+
+class BillingCardCreate(BillingCardBase):
+    pass
+
+
+class BillingCardUpdate(SQLModel):
+    service_line: Optional[str] = None
+    profile_name: Optional[str] = None
+    billing_profile: Optional[str] = None
+    region: Optional[str] = None
+    period: Optional[str] = None
+    monthly_billing: Optional[float] = None
+    daily_billing: Optional[float] = None
+    hourly_billing: Optional[float] = None
+    daily_billing_inf6: Optional[float] = None
+    hourly_billing_inf6: Optional[float] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+
+class BillingCardRead(BillingCardBase):
+    id: str
+    
+    
+# ---------- Task ----------
+class TaskBase(SQLModel):
+    title: str
+    description: Optional[str] = None
+    status: str
+    account: Optional[str] = None
+    opportunity: Optional[str] = None
+    serviceline : Optional[str] = None
+    due_date: Optional[datetime] = None
+    assigned_to: Optional[str] = None
+    previous_task : Optional[str] = None
+    
+class TaskCreate(TaskBase):
+    pass
+
+class TaskRead(TaskBase):
+    id: str
+    
+    previoustask_rel: Optional["TaskRead"] = None
+    assigned_to_rel: Optional[PersonRead] = None
+    account_rel: Optional[AccountRead] = None  
+    opportunity_rel: Optional[OpportunityRead] = None
+
+class TaskUpdate(SQLModel):
+    id: str
+    title: Optional[str] = None
+    description: Optional[str] = None
+    status: Optional[str] = None
+    account: Optional[str] = None
+    opportunity: Optional[str] = None
+    serviceline : Optional[str] = None
+    due_date: Optional[datetime] = None
+    assigned_to: Optional[str] = None
+    previous_task : Optional[str] = None
+    
+class TaskFilter(SQLModel):
+    account: Optional[str] = None
+    serviceline: Optional[str] = None
+    opportunity: Optional[str] = None
+    assigned_to: Optional[str] = None
+    status: Optional[str] = None
+    lowerDate: Optional[datetime] = None
+    upperDate: Optional[datetime] = None
+    title_contains: Optional[str] = None
+    
+    
+# ---------- Company Schemas ----------
+
+class CompanyBase(SQLModel):
+    contactid: Optional[str] = None
+    name: str
+    ice: Optional[str] = None
+    regcom: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    countryid: Optional[str] = None
+    location: Optional[str] = None
+    url: Optional[str] = None
+    role: Optional[str] = None
+
+
+class CompanyCreate(CompanyBase):
+    pass
+
+
+class CompanyRead(CompanyBase):
+    id: str
+    created_at: datetime
+    updated_at: datetime
+
+    # Relations (optional – if you want to expose them)
+    contact_rel: Optional["ContactRead"] = None
+    country_rel: Optional["CountryRead"] = None
+
+
+class CompanyUpdate(SQLModel):
+    id: str
+    contactid: Optional[str] = None
+    name: Optional[str] = None
+    ice: Optional[str] = None
+    regcom: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    countryid: Optional[str] = None
+    location: Optional[str] = None
+    url: Optional[str] = None
+    role: Optional[str] = None
+
+
+class CompanyFilter(SQLModel):
+    name: Optional[str] = None
+    ice: Optional[str] = None
+    regcom: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    countryid: Optional[str] = None
+    location: Optional[str] = None
+    role: Optional[str] = None
+    contactid: Optional[str] = None
+
+    created_from: Optional[datetime] = None
+    created_to: Optional[datetime] = None

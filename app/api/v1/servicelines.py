@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
+from sqlalchemy.orm import selectinload
 from ...models import ServiceLine, generate_id
 from ...schemas import ServiceLineCreate, ServiceLineRead, ServiceLineUpdate
 from ..deps import get_db_session
@@ -9,7 +10,17 @@ router = APIRouter(prefix="/servicelines", tags=["servicelines"])
 
 @router.get("/", response_model=list[ServiceLineRead])
 def list_servicelines(db: Session = Depends(get_db_session)):
-    return db.exec(select(ServiceLine)).all()
+    stmt = (
+        select(ServiceLine)
+        .options(
+            selectinload(ServiceLine.person_rel),
+        )
+    )
+    sl = db.exec(stmt).all()
+    if not sl:
+        raise HTTPException(status_code=404, detail="ServiceLine not found")
+    
+    return sl
 
 
 @router.get("/{serviceline_id}", response_model=ServiceLineRead)
@@ -20,7 +31,7 @@ def get_serviceline(serviceline_id: str, db: Session = Depends(get_db_session)):
     return sl
 
 
-@router.post("/", response_model=ServiceLineRead, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=ServiceLineCreate, status_code=status.HTTP_201_CREATED)
 def create_serviceline(
     payload: ServiceLineCreate,
     db: Session = Depends(get_db_session),
@@ -61,3 +72,19 @@ def delete_serviceline(serviceline_id: str, db: Session = Depends(get_db_session
     db.delete(sl)
     db.commit()
     return None
+
+@router.get("/like/", response_model=list[ServiceLineRead])
+def servicelines_like_name(
+    q: str,
+    db: Session = Depends(get_db_session),
+):
+    """
+    Return servicelines whose name LIKE q.
+    """
+    stmt = select(ServiceLine).where(ServiceLine.name.ilike(f"%{q}%"))
+    servicelines = db.exec(stmt).all()
+
+    if not servicelines:
+        return []
+
+    return servicelines

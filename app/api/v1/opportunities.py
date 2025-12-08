@@ -1,13 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlmodel import Session, select
 from sqlalchemy.orm import selectinload
-from ...models import Opportunity, generate_id
+from ...models import Opportunity, generate_id, ServiceLineOpportunityLink, Attachment, ServiceLine
 from ...schemas import (
     OpportunityCreate,
     OpportunityUpdate,
     OpportunityRead,
     OpportunityReadWithRelations,
 )
+from datetime import datetime
 from ..deps import get_db_session
 
 router = APIRouter(prefix="/opportunities", tags=["opportunities"])
@@ -16,21 +17,15 @@ router = APIRouter(prefix="/opportunities", tags=["opportunities"])
 @router.get("/", response_model=list[OpportunityReadWithRelations])
 def list_opportunities(
     db: Session = Depends(get_db_session),
-    accountid: str | None = Query(default=None),
-    serviceline_id: str | None = Query(default=None),
 ):
     stmt = (
         select(Opportunity)
         .options(
-            selectinload(Opportunity.attachments),
-            selectinload(Opportunity.account),
-            selectinload(Opportunity.serviceline),
+            selectinload(Opportunity.attachments_rel),
+            selectinload(Opportunity.account_rel),
+            selectinload(Opportunity.serviceline_rel),
         )
     )
-    if accountid:
-        stmt = stmt.where(Opportunity.accountid == accountid)
-    if serviceline_id:
-        stmt = stmt.where(Opportunity.serviceline_id == serviceline_id)
     return db.exec(stmt).all()
 
 
@@ -40,9 +35,9 @@ def get_opportunity(opp_id: str, db: Session = Depends(get_db_session)):
         select(Opportunity)
         .where(Opportunity.id == opp_id)
         .options(
-            selectinload(Opportunity.attachments),
-            selectinload(Opportunity.account),
-            selectinload(Opportunity.serviceline),
+            selectinload(Opportunity.attachments_rel),
+            selectinload(Opportunity.account_rel),
+            selectinload(Opportunity.serviceline_rel),
         )
     )
     opp = db.exec(stmt).first()
@@ -57,10 +52,42 @@ def create_opportunity(
     db: Session = Depends(get_db_session),
 ):
     new_id = generate_id("Opportunity", db)
-    obj = Opportunity(id=new_id, **payload.dict())
+
+    # 1) Extract IDs from payload
+    serviceline_rel = payload.serviceline_rel or []
+    attachments_rel = payload.attachments_rel or []
+
+    # 2) Map camelCase → snake_case and drop fields not in the model
+    base_data = payload.dict(
+        exclude={
+            "serviceline_rel",
+            "attachments_rel",
+            "created_at",
+            "updated_at",
+        }
+    )
+
+    obj = Opportunity(id=new_id, **base_data)
     db.add(obj)
     db.commit()
     db.refresh(obj)
+    
+    for sl in serviceline_rel:
+        stmt_sl = select(ServiceLine).where(ServiceLine.id == sl)
+        serviceLine = db.exec(stmt_sl).first()
+        if serviceLine:
+            obj.serviceline_rel.append(serviceLine)
+
+    
+    for att in attachments_rel:
+        stmt_att = select(Attachment).where(Attachment.id == att)
+        attachment = db.exec(stmt_att).first()
+        if attachment:
+            obj.attachments_rel.append(attachment)
+
+    db.commit()
+    db.refresh(obj)
+
     return obj
 
 
