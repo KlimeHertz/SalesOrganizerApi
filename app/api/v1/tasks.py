@@ -1,7 +1,7 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import selectinload
-from sqlmodel import SQLModel, select, Session
+from sqlmodel import SQLModel, select, Session, delete
 from ...models import Task, generate_id
 from ...schemas import TaskCreate, TaskRead, TaskUpdate, TaskFilter, TaskBulkDeleteRequest
 from ..deps import get_db_session
@@ -85,11 +85,12 @@ def delete_task(task_id: str, session: Session = Depends(get_db_session)):
 
 @router.delete("/bulk-delete", status_code=status.HTTP_204_NO_CONTENT)
 def delete_all_tasks(payload : TaskBulkDeleteRequest, session: Session = Depends(get_db_session)):
-    for task_id in payload.ids:
-        task = session.get(Task, task_id)
-        if task:
-            session.delete(task)
+    stmt = delete(Task).where(Task.id.in_(payload.ids))
+    result = session.exec(stmt)
     session.commit()
+    
+    if result.rowcount == 0:
+        raise HTTPException(status_code=404, detail="No tasks found for given ids")
     return
 
 @router.post("/tasks/filter", response_model=List[TaskRead])
