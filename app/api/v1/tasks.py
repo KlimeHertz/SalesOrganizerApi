@@ -73,16 +73,6 @@ def update_task(
     session.refresh(task)
     return task
 
-@router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_task(task_id: str, session: Session = Depends(get_db_session)):
-    task = session.get(Task, task_id)
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
-
-    session.delete(task)
-    session.commit()
-    return
-
 @router.delete("/bulk-delete", status_code=status.HTTP_204_NO_CONTENT)
 def delete_all_tasks(payload : TaskBulkDeleteRequest, session: Session = Depends(get_db_session)):
     stmt = delete(Task).where(Task.id.in_(payload.ids))
