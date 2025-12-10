@@ -455,6 +455,8 @@ class TaskFilter(SQLModel):
     upperDate: Optional[datetime] = None
     title_contains: Optional[str] = None
     
+class TaskBulkDeleteRequest(SQLModel):
+    ids: List[str]
     
 # ---------- Company Schemas ----------
 
