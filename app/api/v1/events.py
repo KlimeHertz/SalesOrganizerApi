@@ -3,6 +3,7 @@ from sqlmodel import Session, select, delete
 from ...models import Event, generate_id
 from ...schemas import EventCreate, EventRead, EventUpdate, EventFilter,EventBulkDeleteRequest
 from ..deps import get_db_session
+from sqlalchemy.orm import selectinload
 
 router = APIRouter(prefix="/events", tags=["events"])
 import logging
@@ -11,23 +12,12 @@ import logging
 @router.get("/", response_model=list[EventRead])
 def list_events(
     db: Session = Depends(get_db_session),
-    account: str | None = Query(default=None),
-    service_line: str | None = Query(default=None),
-    opportunity: str | None = Query(default=None),
-    type: str | None = Query(default=None),
-    status: str | None = Query(default=None),
 ):
-    stmt = select(Event)
-    if account:
-        stmt = stmt.where(Event.account == account)
-    if service_line:
-        stmt = stmt.where(Event.service_line == service_line)
-    if opportunity:
-        stmt = stmt.where(Event.opportunity == opportunity)
-    if type:
-        stmt = stmt.where(Event.type == type)
-    if status:
-        stmt = stmt.where(Event.status == status)
+    stmt = select(Event).options(
+        selectinload(Event.account_rel),
+        selectinload(Event.service_line_rel),
+        selectinload(Event.opportunity_rel),
+    )
     return db.exec(stmt).all()
 
 

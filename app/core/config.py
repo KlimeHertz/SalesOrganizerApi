@@ -3,8 +3,11 @@ import os
 
 
 class Settings(BaseSettings):
-    # For example: postgresql+psycopg2://user:password@localhost:5432/salesorganizer
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "postgresql+psycopg2://postgres:pass123@localhost:5432/SalesOrganizer")
+    if (os.getenv("ENV") == "PROD"):
+        DATABASE_URL: str = os.getenv("DATABASE_URL", "postgresql+psycopg2://postgres:pass123@localhost:5432/SalesOrganizer")
+    else:
+        DATABASE_URL: str = "postgresql+psycopg2://postgres:pass123@localhost:5432/SalesOrganizer"
+                
     DB_ECHO: bool = False
     
     MEDIA_ROOT: str = os.getenv("MEDIA_ROOT", "uploaded_files")

@@ -1,3 +1,4 @@
+from warnings import filters
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlmodel import Session, select
 from sqlalchemy.orm import selectinload
@@ -7,6 +8,8 @@ from ...schemas import (
     OpportunityUpdate,
     OpportunityRead,
     OpportunityReadWithRelations,
+    OpportunityReadLike,
+    OpportunityFilter,
 )
 from datetime import datetime
 from ..deps import get_db_session
@@ -119,3 +122,72 @@ def delete_opportunity(opp_id: str, db: Session = Depends(get_db_session)):
     db.delete(opp)
     db.commit()
     return None
+
+@router.get("/like", response_model=list[OpportunityReadLike])
+def like_opportunities(
+    q: str = Query(..., min_length=1),
+    db: Session = Depends(get_db_session),
+):
+    stmt = (
+        select(Opportunity)
+        .where(Opportunity.name.ilike(f"%{q}%"))
+    )
+    opps = db.exec(stmt).all()
+    if not opps:
+        raise HTTPException(status_code=404, detail="No matching Opportunities found")
+    
+    return opps
+
+
+@router.post("/filter", response_model=list[OpportunityReadWithRelations])
+def filter_opportunities(
+    filters: OpportunityFilter,
+    db: Session = Depends(get_db_session),
+):
+    if filters.serviceline_id is None:
+        stmt = (
+            select(Opportunity)
+            .options(
+                selectinload(Opportunity.account_rel),
+                selectinload(Opportunity.serviceline_rel),
+                selectinload(Opportunity.attachments_rel),
+            )
+            )
+    else:
+        stmt = (
+            select(Opportunity)
+            .join(
+                ServiceLineOpportunityLink,
+                ServiceLineOpportunityLink.opportunity_id == Opportunity.id,
+            )
+            .join(ServiceLine, ServiceLine.id == ServiceLineOpportunityLink.serviceline_id)
+            .where(ServiceLine.id == filters.serviceline_id)  
+            .options(
+                selectinload(Opportunity.account_rel),
+                selectinload(Opportunity.serviceline_rel),
+                selectinload(Opportunity.attachments_rel),
+            )
+            .distinct()
+        )
+    # source
+    if filters.source:
+        stmt = stmt.where(Opportunity.source == filters.source)
+
+    # accountid
+    if filters.account_id:
+        stmt = stmt.where(Opportunity.accountid == filters.account_id)
+
+    # ownerid
+    if filters.ownerId:
+        stmt = stmt.where(Opportunity.ownerid == filters.ownerId)
+
+    # created_from
+    if filters.created_from:
+        stmt = stmt.where(Opportunity.created_at >= filters.created_from)
+
+    # created_to
+    if filters.created_to:
+        stmt = stmt.where(Opportunity.created_at <= filters.created_to)    
+
+    opps = db.exec(stmt).all()
+    return opps

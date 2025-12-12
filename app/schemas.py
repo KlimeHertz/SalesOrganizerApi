@@ -189,6 +189,10 @@ class OpportunityUpdate(SQLModel):
 
 class OpportunityRead(OpportunityBase):
     id: str
+    
+class OpportunityReadLike(SQLModel):
+    id: str
+    name: str
 
 
 # With relations (for GET with joins)
@@ -197,6 +201,14 @@ class OpportunityReadWithRelations(OpportunityRead):
     serviceline_rel: Optional[List[ServiceLineRead]] = None
     attachments_rel: List[AttachmentRead] = []
     person_rel: Optional[PersonRead] = None
+    
+class OpportunityFilter(SQLModel):
+    source: Optional[str] = None
+    account_id: Optional[str] = None
+    serviceline_id: Optional[str] = None
+    ownerId: Optional[str] = None
+    created_from: Optional[datetime] = None
+    created_to: Optional[datetime] = None
 
 
 # ---------- Staffing ----------
@@ -353,9 +365,10 @@ class EventUpdate(SQLModel):
 
 class EventRead(EventBase):
     id: str
-    
-
-# ... your existing EventBase / EventCreate / EventRead ...
+    account_rel: Optional[AccountRead] = None
+    service_line_rel: Optional[ServiceLineRead] = None
+    opportunity_rel: Optional[OpportunityRead] = None
+        
 
 class EventFilter(SQLModel):
     account: Optional[str] = None
