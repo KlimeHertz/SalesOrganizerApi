@@ -19,6 +19,7 @@ from .api.v1 import (
     companies,
 )
 from .core.logging_middleware import LoggingMiddleware
+from .core.apikeymidware import ApiKeyMiddleware
 from .core.config import settings
 
 app = FastAPI(title="SalesOrganizer API", version="1.0.0")
@@ -42,6 +43,7 @@ app.mount(
     name="media",
 )
 
+app.add_middleware(ApiKeyMiddleware)
 app.add_middleware(LoggingMiddleware, max_body_length=2000)
 
 @app.on_event("startup")
