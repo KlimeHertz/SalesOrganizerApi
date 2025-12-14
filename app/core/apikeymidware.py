@@ -22,6 +22,10 @@ class ApiKeyMiddleware(BaseHTTPMiddleware):
         self, request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
+        
+        if request.method == "OPTIONS":
+            return await call_next(request)
+        
         # Skip API key check for excluded paths
         if request.url.path in excludedPaths:
             return await call_next(request)
