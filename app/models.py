@@ -102,6 +102,23 @@ class Account(SQLModel, table=True):
     servicelines_rel: List[ServiceLine] = Relationship(back_populates="account_rel", link_model=ServiceLineAccountLink)
     opportunity_rel: List["Opportunity"] = Relationship(back_populates="account_rel")
     staffings_rel: List["Staffing"] = Relationship(back_populates="account_rel")
+    
+    
+class AttachementOpportunityLink(SQLModel, table=True):
+    attachment_id: Optional[str] = Field(
+        default=None, foreign_key="attachment.id", primary_key=True
+    )
+    opportunity_id: Optional[str] = Field(
+        default=None, foreign_key="opportunity.id", primary_key=True
+    )
+    
+class StaffingOpportunityLink(SQLModel, table=True):
+    staffing_id: Optional[str] = Field(
+        default=None, foreign_key="staffing.id", primary_key=True
+    )
+    opportunity_id: Optional[str] = Field(
+        default=None, foreign_key="opportunity.id", primary_key=True
+    )
 
 
 class Opportunity(SQLModel, table=True):
@@ -124,8 +141,10 @@ class Opportunity(SQLModel, table=True):
     person_rel : Optional[Person] = Relationship()
     serviceline_rel: List[ServiceLine] = Relationship(back_populates="opportunity_rel", link_model=ServiceLineOpportunityLink)
     account_rel: Optional[Account] = Relationship(back_populates="opportunity_rel")
-    attachments_rel: List["Attachment"] = Relationship(back_populates="opportunity_rel")
-    staffings_rel: List["Staffing"] = Relationship(back_populates="opportunity_rel")
+    attachments_rel: List["Attachment"] = Relationship(back_populates="opportunity_rel", link_model=AttachementOpportunityLink)
+    staffings_rel: List["Staffing"] = Relationship(back_populates="opportunity_rel", link_model=StaffingOpportunityLink)
+    
+
 
 
 class Attachment(SQLModel, table=True):

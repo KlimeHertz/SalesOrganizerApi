@@ -2,7 +2,7 @@ from warnings import filters
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlmodel import Session, select
 from sqlalchemy.orm import selectinload
-from ...models import Opportunity, generate_id, ServiceLineOpportunityLink, Attachment, ServiceLine
+from ...models import Opportunity, generate_id, ServiceLineOpportunityLink, Attachment, ServiceLine, Staffing, AttachementOpportunityLink, StaffingOpportunityLink
 from ...schemas import (
     OpportunityCreate,
     OpportunityUpdate,
@@ -10,6 +10,7 @@ from ...schemas import (
     OpportunityReadWithRelations,
     OpportunityReadLike,
     OpportunityFilter,
+    OpportunityBulkDeleteRequest
 )
 from datetime import datetime
 from ..deps import get_db_session
@@ -114,28 +115,47 @@ def update_opportunity(
     return opp
 
 
-@router.delete("/{opp_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_opportunity(opp_id: str, db: Session = Depends(get_db_session)):
-    opp = db.get(Opportunity, opp_id)
-    if not opp:
-        raise HTTPException(status_code=404, detail="Opportunity not found")
-    db.delete(opp)
-    db.commit()
+@router.delete("/bulk-delete", status_code=status.HTTP_204_NO_CONTENT)
+def delete_opportunity(payload: OpportunityBulkDeleteRequest, db: Session = Depends(get_db_session)):
+    for opp_id in payload.ids:
+        opp = db.get(Opportunity, opp_id)
+        #get the relationships and clear them
+        serviceline_rel = select(ServiceLineOpportunityLink).where(ServiceLineOpportunityLink.opportunity_id == opp_id)
+        attachment_rel = select(AttachementOpportunityLink).where(AttachementOpportunityLink.opportunity_id == opp_id)
+        staffing_rel = select(StaffingOpportunityLink).where(StaffingOpportunityLink.opportunity_id == opp_id)
+        
+        for sllink in db.exec(serviceline_rel).all():
+            db.delete(sllink)
+        
+        for attlink in db.exec(attachment_rel).all():
+            db.delete(attlink)
+        
+        for stafflink in db.exec(staffing_rel).all():
+            db.delete(stafflink)
+        
+        if not opp:
+            raise HTTPException(status_code=404, detail="Opportunity not found")
+        db.delete(opp)
+        db.commit()
     return None
 
-@router.get("/like", response_model=list[OpportunityReadLike])
-def like_opportunities(
-    q: str = Query(..., min_length=1),
+@router.get("/like", response_model=list[OpportunityReadWithRelations])
+def opportunity_like(
+    name: str = Query(..., min_length=1),
     db: Session = Depends(get_db_session),
 ):
     stmt = (
-        select(Opportunity)
-        .where(Opportunity.name.ilike(f"%{q}%"))
+        select(Opportunity.id, Opportunity.name)
+        .options(
+            selectinload(Opportunity.attachments_rel),
+            selectinload(Opportunity.account_rel),
+            selectinload(Opportunity.serviceline_rel),
+        )
+        .where(Opportunity.name.ilike(f"%{name}%"))
     )
     opps = db.exec(stmt).all()
     if not opps:
         raise HTTPException(status_code=404, detail="No matching Opportunities found")
-    
     return opps
 
 

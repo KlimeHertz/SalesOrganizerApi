@@ -181,10 +181,10 @@ class OpportunityUpdate(SQLModel):
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     
-    person_rel: Optional[str] = None
-    attachments_rel: Optional[List[str]] = None
-    account_rel: Optional[str] = None
-    serviceline_rel: Optional[List[str]] = None
+    person_rel: Optional[str] = None #1:M
+    attachments_rel: Optional[List[str]] = None #M:N
+    account_rel: Optional[str] = None #1:M
+    serviceline_rel: Optional[List[str]] = None #M:N
 
 
 class OpportunityRead(OpportunityBase):
@@ -193,6 +193,9 @@ class OpportunityRead(OpportunityBase):
 class OpportunityReadLike(SQLModel):
     id: str
     name: str
+    
+class OpportunityBulkDeleteRequest(SQLModel):
+    ids: List[str]
 
 
 # With relations (for GET with joins)
