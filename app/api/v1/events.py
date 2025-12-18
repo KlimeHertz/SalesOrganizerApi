@@ -64,15 +64,6 @@ def update_event(
     return obj
 
 
-"""@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_event(event_id: str, db: Session = Depends(get_db_session)):
-    obj = db.get(Event, event_id)
-    if not obj:
-        raise HTTPException(status_code=404, detail="Event not found")
-    db.delete(obj)
-    db.commit()
-    return None"""
-
 @router.delete("/bulk", status_code=status.HTTP_204_NO_CONTENT)
 def bulk_delete_events(
     payload: EventBulkDeleteRequest,
