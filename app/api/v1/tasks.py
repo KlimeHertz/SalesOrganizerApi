@@ -83,7 +83,7 @@ def delete_all_tasks(payload : TaskBulkDeleteRequest, session: Session = Depends
         raise HTTPException(status_code=404, detail="No tasks found for given ids")
     return
 
-@router.post("filter", response_model=List[TaskRead])
+@router.post("/filter", response_model=List[TaskRead])
 def filter_tasks(
     payload: TaskFilter,
     session: Session = Depends(get_db_session),
