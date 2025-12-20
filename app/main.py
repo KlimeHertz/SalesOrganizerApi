@@ -17,6 +17,7 @@ from .api.v1 import (
     billingcards,
     tasks,
     companies,
+    emails,
 )
 from .core.logging_middleware import LoggingMiddleware
 from .core.apikeymidware import ApiKeyMiddleware
@@ -71,3 +72,4 @@ app.include_router(events.router)
 app.include_router(billingcards.router)
 app.include_router(tasks.router)
 app.include_router(companies.router)
+app.include_router(emails.router)

@@ -530,3 +530,21 @@ class CompanyFilter(SQLModel):
 
     created_from: Optional[datetime] = None
     created_to: Optional[datetime] = None
+
+
+# ---------- Email Schemas ----------
+
+class CreateEmail(SQLModel):
+    messageid: str
+    threadid: str
+    subject: str
+    date: str
+    body: str
+    from_address: str
+    to_addresse: str
+    cc_addresse: Optional[str] = None
+    attachments: Optional[List[str]] = None
+    
+    
+class EmailCreateResponse(CreateEmail):
+    id: str

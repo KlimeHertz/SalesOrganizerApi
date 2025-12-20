@@ -10,7 +10,8 @@ from . import (
     contacts,
     events,
     billingcards,
-    tasks
+    tasks,
+    emails,
 )
 
 __all__ = [
@@ -25,5 +26,6 @@ __all__ = [
     "contacts",
     "events",
     "billingcards",
-    "tasks"
+    "tasks",
+    "emails",
 ]

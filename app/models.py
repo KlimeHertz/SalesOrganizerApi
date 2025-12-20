@@ -18,6 +18,7 @@ prefix = {
     "BillingCard": "BIL",
     "Task": "TSK",
     "Company": "COM",
+    "Email": "EML",
 }
 
 
@@ -315,3 +316,17 @@ class Company(SQLModel, table=True):
     
     contact_rel: Optional[Contact] = Relationship(back_populates="company_rel")
     country_rel: Optional[Country] = Relationship(back_populates="company_rel")
+    
+    
+#---------- Emails ----------
+
+class Email(SQLModel, table=True):
+    id: Optional[str] = Field(default=None, primary_key=True)
+    messageid: Optional[str] = None
+    threadid: Optional[str] = None
+    subject: Optional[str] = None
+    body: Optional[str] = None
+    processerror : Optional[str] = None
+    sent_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=datetime.now)
+    updated_at: datetime = Field(default_factory=datetime.now)

@@ -109,7 +109,8 @@ def filter_tasks(
         stmt = stmt.where(Task.due_date <= payload.upperDate)
 
     if payload.title_contains:
-        stmt = stmt.where(Task.title.contains(payload.title_contains))
+        stmt = stmt.where(Task.title.contains(payload.title_contains) |
+                           Task.description.contains(payload.title_contains))
 
     stmt = stmt.options(
         selectinload(Task.previoustask_rel),
