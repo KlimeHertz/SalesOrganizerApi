@@ -10,7 +10,8 @@ from ...schemas import (
     OpportunityReadWithRelations,
     OpportunityReadLike,
     OpportunityFilter,
-    OpportunityBulkDeleteRequest
+    OpportunityBulkDeleteRequest,
+    OpportunityLikeRead
 )
 from datetime import datetime
 from ..deps import get_db_session
@@ -139,24 +140,19 @@ def delete_opportunity(payload: OpportunityBulkDeleteRequest, db: Session = Depe
         db.commit()
     return None
 
-@router.get("/like", response_model=list[OpportunityReadWithRelations])
+@router.get("/like/", response_model=list[OpportunityLikeRead])
 def opportunity_like(
-    name: str = Query(..., min_length=1),
+    q: str = Query(..., min_length=1),
     db: Session = Depends(get_db_session),
 ):
     stmt = (
         select(Opportunity.id, Opportunity.name)
-        .options(
-            selectinload(Opportunity.attachments_rel),
-            selectinload(Opportunity.account_rel),
-            selectinload(Opportunity.serviceline_rel),
-        )
-        .where(Opportunity.name.ilike(f"%{name}%"))
+        .where(Opportunity.name.ilike(f"%{q}%"))
     )
     opps = db.exec(stmt).all()
     if not opps:
         raise HTTPException(status_code=404, detail="No matching Opportunities found")
-    return opps
+    return [OpportunityLikeRead(id=opp.id, name=opp.name) for opp in opps]
 
 
 @router.post("/filter", response_model=list[OpportunityReadWithRelations])

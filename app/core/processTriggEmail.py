@@ -22,10 +22,18 @@ class processTriggEmail:
                 errorMsg = "No recognizable object type in subject"
         except Exception as e:
             errorMsg = f"Error processing email: {e}"
-        
+            
+        base_data = email.dict(
+        exclude={
+            "from_address",
+            "to_addresse",
+            "cc_addresse",
+            "attachments",
+        }
+    )   
         new_id = generate_id("Email", db)
         email = Email(id=new_id,
-                    **email,
+                    **base_data,
                     processerror=errorMsg)
         db.add(email)
         db.commit()
@@ -58,14 +66,14 @@ class autoCreateFactory:
                 
             taskObj = Task(
                 id=new_id,
-                title=bodyValues.get("Title", "New Task"),
-                description=bodyValues.get("Description", "not provided"),
-                status=bodyValues.get("Status", "To Do"),
-                due_date=datetime.datetime.strptime(bodyValues.get("Due Date", ""), "%d-%m-%Y") if bodyValues.get("Due Date") else datetime.datetime.now(),
-                account=accountObj.id if bodyValues.get("Account") and accountObj else None,
-                opportunity=opportunityObj.id if bodyValues.get("Opportunity") and opportunityObj else None,
-                assigned_to=personObj.id if bodyValues.get("Assigned To") and personObj else None,
-                serviceline=serviceLineObj.id if bodyValues.get("Service Line") and serviceLineObj else None,
+                title=bodyValues.get("title", "New Task"),
+                description=bodyValues.get("description", "not provided"),
+                status=bodyValues.get("status", "To Do"),
+                due_date=datetime.datetime.strptime(bodyValues.get("due date", ""), "%d-%m-%Y") if bodyValues.get("due date") else datetime.datetime.now(),
+                account=accountObj.id if bodyValues.get("account") and accountObj else None,
+                opportunity=opportunityObj.id if bodyValues.get("opportunity") and opportunityObj else None,
+                assigned_to=personObj.id if bodyValues.get("assigned to") and personObj else None,
+                serviceline=serviceLineObj.id if bodyValues.get("service line") and serviceLineObj else None,
             )
             db.add(taskObj)
             db.commit()
@@ -88,14 +96,14 @@ class autoCreateFactory:
                 
             eventObj = Event(
                 id=new_id,
-                title=bodyValues.get("Title", "New Event"),
-                type=bodyValues.get("Type", "insight"),
-                account=accountObj.id if bodyValues.get("Account") and accountObj else None,
-                service_line=serviceLineObj.id if bodyValues.get("Service Line") and serviceLineObj else None,
-                opportunity=opportunityObj.id if bodyValues.get("Opportunity") and opportunityObj else None,
-                status=bodyValues.get("Status", "In Progress"),                
-                severity=bodyValues.get("Severity", "Medium"),
-                message=bodyValues.get("Message", "not provided"),
+                title=bodyValues.get("title", "New Event"),
+                type=bodyValues.get("type", "insight"),
+                account=accountObj.id if bodyValues.get("account") and accountObj else None,
+                service_line=serviceLineObj.id if bodyValues.get("service line") and serviceLineObj else None,
+                opportunity=opportunityObj.id if bodyValues.get("opportunity") and opportunityObj else None,
+                status=bodyValues.get("status", "In Progress"),                
+                severity=bodyValues.get("severity", "Medium"),
+                message=bodyValues.get("message", "not provided"),
             )
             db.add(eventObj)
             db.commit()
@@ -192,11 +200,13 @@ class autoCreateFactory:
         bodyLines = emailBody.split("\n")
         bodyValues = {}
         for line in bodyLines:
-            try:
-                key, value = line.split(":")[0].strip(), line.split(":")[1].strip()
+            # Safely handle lines without a ':' separator and avoid index errors
+            key, sep, value = line.partition(":")
+            if not sep:
+                continue
+            key = key.strip()
+            value = value.strip()
+            if key:
                 bodyValues[key] = value
-            except:
-                print("Error parsing line")
-                raise ValueError("Error parsing email body")
                 
         return bodyValues

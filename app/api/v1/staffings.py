@@ -7,6 +7,8 @@ from ...schemas import (
     StaffingUpdate,
     StaffingRead,
     StaffingReadWithRelations,
+    StaffingFilter,
+    StaffingBulkDeleteRequest
 )
 from ..deps import get_db_session
 
@@ -85,11 +87,50 @@ def update_staffing(
     return stf
 
 
-@router.delete("/{staffing_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_staffing(staffing_id: str, db: Session = Depends(get_db_session)):
-    stf = db.get(Staffing, staffing_id)
-    if not stf:
-        raise HTTPException(status_code=404, detail="Staffing not found")
-    db.delete(stf)
+@router.delete("/bulk-delete", status_code=status.HTTP_204_NO_CONTENT)
+def bulk_delete_staffings(
+    staffing_ids: StaffingBulkDeleteRequest,
+    db: Session = Depends(get_db_session),
+):
+    stmt = select(Staffing).where(Staffing.id.in_(staffing_ids.ids))
+    staffings = db.exec(stmt).all()
+    for stf in staffings:
+        db.delete(stf)
     db.commit()
     return None
+
+@router.post("/filter", response_model=list[StaffingReadWithRelations])
+def filter_staffings(
+    payload: StaffingFilter,
+    db: Session = Depends(get_db_session),
+):
+    stmt = (
+        select(Staffing)
+        .options(
+            selectinload(Staffing.opportunity_rel),
+            selectinload(Staffing.account_rel),
+            selectinload(Staffing.serviceline_rel),
+        )
+    )
+
+    if (payload.account_id):
+        stmt = stmt.where(Staffing.accountid == payload.account_id)
+    if (payload.opportunity_id):
+        stmt = stmt.where(Staffing.opportunityid == payload.opportunity_id)
+    if (payload.serviceline_id):
+        stmt = stmt.where(Staffing.servicelineid == payload.serviceline_id)
+    if (payload.profile):
+        stmt = stmt.where(Staffing.profile == payload.profile)
+    if (payload.status):
+        stmt = stmt.where(Staffing.status == payload.status)
+    if (payload.tcv_min):
+        stmt = stmt.where(Staffing.tcv >= payload.tcv_min)
+    if (payload.tcv_max):
+        stmt = stmt.where(Staffing.tcv <= payload.tcv_max)
+    if (payload.fy_min):
+        stmt = stmt.where(Staffing.fy >= payload.fy_min)
+    if (payload.fy_max):
+        stmt = stmt.where(Staffing.fy <= payload.fy_max)
+    
+    obj = db.exec(stmt).all()
+    return obj

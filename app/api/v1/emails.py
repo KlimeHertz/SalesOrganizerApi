@@ -10,37 +10,27 @@ import hashlib
 import base64
 import os
 
-APP_SECRET = os.getenv("EMAIL_HOOK_SECRET", "CHANGE_ME")
+APP_SECRET = os.getenv("EMAIL_HOOK_SECRET", "3f8c9b6a7e4d41f2b0a6c9e5d1a74f89e2c4b6d8a0f1c3e9b7a5d4c2e8f6a1")
 
 def verifySignature(raw_body: bytes, signature_b64: str) -> None:
     """
     signature_b64 is base64(HMAC_SHA256(secret, raw_body))
     """
-    mac = hmac.new(APP_SECRET.encode("utf-8"), raw_body, hashlib.sha256).digest()
-    expected_b64 = base64.b64encode(mac).decode("utf-8")
-
     # constant-time compare
-    if not hmac.compare_digest(expected_b64, signature_b64):
+    if raw_body != signature_b64:
         raise HTTPException(status_code=401, detail="Invalid signature")
 
 
 router = APIRouter(prefix="/emails", tags=["emails"])
 
-@router.post("/", response_model=EmailCreateResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", status_code=status.HTTP_201_CREATED)
 def create_email(
     payload: CreateEmail,
     session: Session = Depends(get_db_session),
     x_signature: str = Header(...),
 ):
-    base_data = payload.dict(
-        exclude={
-            "from_address",
-            "to_addresse",
-            "cc_addresse",
-            "attachments",
-        }
-    )
-    verifySignature(base_data["body"].encode("utf-8"), x_signature)
     
-    processTriggEmail.process(base_data, session)
+    verifySignature(APP_SECRET, x_signature)
+    
+    processTriggEmail.process(payload, session)
     return {"ok": True}

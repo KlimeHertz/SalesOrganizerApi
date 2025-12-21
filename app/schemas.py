@@ -114,6 +114,9 @@ class AccountFilter(SQLModel):
     contactid: Optional[str] = None
     created_from: Optional[str] = None
     created_to: Optional[str] = None
+    
+class AccountFromCompanyConversion(SQLModel):
+    is_existing_account: bool
 
 # ---------- Attachment ----------
 
@@ -205,6 +208,10 @@ class OpportunityReadWithRelations(OpportunityRead):
     attachments_rel: List[AttachmentRead] = []
     person_rel: Optional[PersonRead] = None
     
+class OpportunityLikeRead(SQLModel):
+    id: str
+    name: str
+    
 class OpportunityFilter(SQLModel):
     source: Optional[str] = None
     account_id: Optional[str] = None
@@ -248,6 +255,20 @@ class StaffingReadWithRelations(StaffingRead):
     opportunity_rel: Optional[OpportunityRead] = None
     account_rel: Optional[AccountRead] = None
     serviceline_rel: Optional[ServiceLineRead] = None
+    
+class StaffingFilter(SQLModel):
+    account_id: Optional[str] = None
+    opportunity_id: Optional[str] = None
+    serviceline_id : Optional[str] = None
+    status: Optional[str] = None
+    profile: Optional[str] = None
+    tcv_min: Optional[float] = None
+    tcv_max: Optional[float] = None
+    fy_min: Optional[float] = None
+    fy_max: Optional[float] = None
+
+class StaffingBulkDeleteRequest(SQLModel):
+    ids: List[str]
 
 # ---------- Region ----------
 
@@ -334,6 +355,9 @@ class ContactFilter(SQLModel):
     score_from: Optional[int] = None
     score_to: Optional[int] = None
     tags: Optional[List[str]] = None
+    
+class ConctctFromPersonConversion(SQLModel):
+    is_existing_contact: bool
 # ---------- Event ----------
 
 class EventBase(SQLModel):

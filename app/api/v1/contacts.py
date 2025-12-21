@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query,  File, Upl
 from sqlmodel import Session, select
 from ...models import Contact, generate_id, Person
 from sqlalchemy.orm import selectinload
-from ...schemas import ContactCreate, ContactRead, ContactUpdate, ContactAttachmentResponse, ContactFilter
+from ...schemas import ContactCreate, ContactRead, ContactUpdate, ContactAttachmentResponse, ContactFilter, ConctctFromPersonConversion
 from ..deps import get_db_session
 from ...core.config import settings
 from pathlib import Path
@@ -46,6 +46,25 @@ def create_contact(payload: ContactCreate, db: Session = Depends(get_db_session)
     db.commit()
     db.refresh(obj)
     return obj
+
+@router.post("/from-person", response_model=ConctctFromPersonConversion, status_code=status.HTTP_201_CREATED)
+def create_contact_from_person(
+    payload: ContactCreate,
+    db: Session = Depends(get_db_session),
+):
+    # Check if a contact already exists for the given person
+    stmt = select(Contact).where(Contact.person == payload.person)
+    existing_contact = db.exec(stmt).first()
+    if existing_contact:
+        return ConctctFromPersonConversion(is_existing_contact=True)
+
+    # Create new contact
+    new_id = generate_id("Contact", db)
+    obj = Contact(id=new_id, **payload.dict())
+    db.add(obj)
+    db.commit()
+    db.refresh(obj)
+    return ConctctFromPersonConversion(is_existing_contact=False)
 
 
 @router.put("/{contact_id}", response_model=ContactRead)

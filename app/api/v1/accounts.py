@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlmodel import Session, select
 from ...models import Account, generate_id, ServiceLine
 from sqlalchemy.orm import selectinload
-from ...schemas import AccountCreate, AccountRead, AccountUpdate, AccountFilter
+from ...schemas import AccountCreate, AccountRead, AccountUpdate, AccountFilter, AccountFromCompanyConversion
 from ..deps import get_db_session
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
@@ -76,6 +76,24 @@ def update_account(
     db.refresh(account)
     return account
 
+@router.post("/from-company", response_model=AccountFromCompanyConversion, status_code=status.HTTP_201_CREATED)
+def create_account_from_company(
+    payload: AccountCreate,
+    db: Session = Depends(get_db_session),
+):
+    # Check if an account already exists for the given company
+    stmt = select(Account).where(Account.companyid == payload.companyid)
+    existing_account = db.exec(stmt).first()
+    if existing_account:
+        return AccountFromCompanyConversion(is_existing_account=True)
+
+    # Create new account
+    new_id = generate_id("Account", db)
+    obj = Account(id=new_id, **payload.dict())
+    db.add(obj)
+    db.commit()
+    db.refresh(obj)
+    return AccountFromCompanyConversion(is_existing_account=False)
 
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_account(account_id: str, db: Session = Depends(get_db_session)):
