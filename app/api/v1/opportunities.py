@@ -146,11 +146,6 @@ def opportunity_like(
 ):
     stmt = (
         select(Opportunity.id, Opportunity.name)
-        .options(
-            selectinload(Opportunity.attachments_rel),
-            selectinload(Opportunity.account_rel),
-            selectinload(Opportunity.serviceline_rel),
-        )
         .where(Opportunity.name.ilike(f"%{q}%"))
     )
     opps = db.exec(stmt).all()
