@@ -141,7 +141,7 @@ def delete_opportunity(payload: OpportunityBulkDeleteRequest, db: Session = Depe
 
 @router.get("/like", response_model=list[OpportunityReadWithRelations])
 def opportunity_like(
-    name: str = Query(..., min_length=1),
+    q: str = Query(..., min_length=1),
     db: Session = Depends(get_db_session),
 ):
     stmt = (
@@ -151,7 +151,7 @@ def opportunity_like(
             selectinload(Opportunity.account_rel),
             selectinload(Opportunity.serviceline_rel),
         )
-        .where(Opportunity.name.ilike(f"%{name}%"))
+        .where(Opportunity.name.ilike(f"%{q}%"))
     )
     opps = db.exec(stmt).all()
     if not opps:
