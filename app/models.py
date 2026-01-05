@@ -52,6 +52,7 @@ class Person(SQLModel, table=True):
     # reverse: one person can be responsible for many servicelines
     servicelines: Optional["ServiceLine"] = Relationship(back_populates="person_rel")
     country_rel: Optional["Country"] = Relationship(back_populates="people")
+    meetings : List["Meetings"] = Relationship(back_populates="meetings", link_model="MeetingAttendeeLink")
     
 class ServiceLineOpportunityLink(SQLModel, table=True):
     serviceline_id: Optional[str] = Field(
