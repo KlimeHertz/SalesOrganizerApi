@@ -572,3 +572,42 @@ class CreateEmail(SQLModel):
     
 class EmailCreateResponse(CreateEmail):
     id: str
+    
+#---------- FlashCard Schemas ----------
+class FlashCardBase(SQLModel):
+    title: str
+    content: str
+    subject : str
+
+class FlashCardCreate(FlashCardBase):
+    pass
+
+class FlashCardRead(FlashCardBase):
+    id: str
+    
+class FlashCardBulkDelete(SQLModel):
+    ids: List[str]
+
+class FlashCardUpdate(SQLModel):
+    title: Optional[str] = None
+    content: Optional[str] = None
+    
+class FlashCardFilter(SQLModel):
+    subject: str
+
+class FlashCardAllSubjects(SQLModel):
+    subjects: List[str]
+    
+#---------- Meetings Schemas ----------
+class MeetingBase(SQLModel):
+    accountid : Optional[str] = None
+    opportunityid : Optional[str] = None
+    contact: Optional[str] = None
+    subject: str
+    meeting_date: datetime
+    
+class MeetingCreate(MeetingBase):
+    pass
+
+class MeetingRead(MeetingBase):
+    id: str

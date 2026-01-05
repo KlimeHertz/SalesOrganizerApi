@@ -330,3 +330,41 @@ class Email(SQLModel, table=True):
     sent_at: datetime = Field(default_factory=datetime.now)
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
+    
+#---------- FlashCards ----------
+
+class FlashCard(SQLModel, table=True):
+    id: Optional[str] = Field(default=None, primary_key=True)
+    title: str
+    content: str
+    subject : str
+    created_at: datetime = Field(default_factory=datetime.now)
+    updated_at: datetime = Field(default_factory=datetime.now)
+    
+#---------- Meetings -------------
+
+class MeetingAttendeeLink(SQLModel, table=True):
+    meeting_id: Optional[str] = Field(
+        default=None, foreign_key="meetings.id", primary_key=True
+    )
+    person_id: Optional[str] = Field(
+        default=None, foreign_key="person.id", primary_key=True
+    )
+
+class Meetings(SQLModel, table=True):
+    id: str = Field(default=None, primary_key=True)
+    accountid : Optional[str] = Field(default=None, foreign_key="account.id")
+    opportunityid : Optional[str] = Field(default=None, foreign_key="opportunity.id")
+    contact: Optional[str] = Field(default=None, foreign_key="contact.id")
+    subject: str
+    meeting_date: datetime
+    notes: Optional[str] = None
+    meeting_minutes: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.now)
+    updated_at: datetime = Field(default_factory=datetime.now)
+    
+    account_rel: Optional[Account] = Relationship()
+    opportunity_rel: Optional[Opportunity] = Relationship()
+    contact_rel: Optional[Contact] = Relationship()
+    attendees: List[Person] = Relationship(back_populates="meetings", link_model=MeetingAttendeeLink)
+    

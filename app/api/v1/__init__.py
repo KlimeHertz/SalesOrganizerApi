@@ -12,6 +12,7 @@ from . import (
     billingcards,
     tasks,
     emails,
+    flashcards,
 )
 
 __all__ = [
@@ -28,4 +29,5 @@ __all__ = [
     "billingcards",
     "tasks",
     "emails",
+    "flashcards",
 ]
