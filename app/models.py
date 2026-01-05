@@ -34,6 +34,14 @@ def generate_id(model_name: str, session: Session) -> str:
     next_number = max(existing_numbers, default=0) + 1
     return f"{prefix_str}-{next_number:04d}"
 
+class MeetingAttendeeLink(SQLModel, table=True):
+    meeting_id: Optional[str] = Field(
+        default=None, foreign_key="meetings.id", primary_key=True
+    )
+    person_id: Optional[str] = Field(
+        default=None, foreign_key="person.id", primary_key=True
+    )
+
 
 class Person(SQLModel, table=True):
     id: Optional[str] = Field(default=None, primary_key=True)
@@ -52,7 +60,7 @@ class Person(SQLModel, table=True):
     # reverse: one person can be responsible for many servicelines
     servicelines: Optional["ServiceLine"] = Relationship(back_populates="person_rel")
     country_rel: Optional["Country"] = Relationship(back_populates="people")
-    meetings : List["Meetings"] = Relationship(back_populates="meetings", link_model="MeetingAttendeeLink")
+    meetings : List["Meetings"] = Relationship(back_populates="meetings", link_model=MeetingAttendeeLink)
     
 class ServiceLineOpportunityLink(SQLModel, table=True):
     serviceline_id: Optional[str] = Field(
@@ -343,14 +351,6 @@ class FlashCard(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=datetime.now)
     
 #---------- Meetings -------------
-
-class MeetingAttendeeLink(SQLModel, table=True):
-    meeting_id: Optional[str] = Field(
-        default=None, foreign_key="meetings.id", primary_key=True
-    )
-    person_id: Optional[str] = Field(
-        default=None, foreign_key="person.id", primary_key=True
-    )
 
 class Meetings(SQLModel, table=True):
     id: str = Field(default=None, primary_key=True)
